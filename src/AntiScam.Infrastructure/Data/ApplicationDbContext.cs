@@ -96,7 +96,7 @@ public sealed class ApplicationDbContext : IdentityDbContext<User>
              .IsRequired(false)
              .OnDelete(DeleteBehavior.Restrict);
 
-            e.HasOne(s => s.CreatedBy)
+            e.HasOne(s => s.CreatedByUser)
              .WithMany()
              .HasForeignKey(s => s.CreatedById)
              .IsRequired(false)
