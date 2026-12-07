@@ -22,6 +22,7 @@ public interface ITravelRouteService
     Task<Result<TravelRouteDto?>> GetActiveRouteAsync(string userId);
     Task<Result<List<TravelRouteDto>>> GetUserRoutesAsync(string userId);
     Task<Result> TriggerSosAsync(Guid routeId, string userId);
+    Task<Result<PublicTrackDto>> GetPublicTrackAsync(Guid routeId);
 }
 
 public class TravelRouteService : ITravelRouteService
@@ -259,19 +260,84 @@ public class TravelRouteService : ITravelRouteService
         await _unitOfWork.RouteAlerts.AddAsync(alert);
         await _unitOfWork.SaveChangesAsync();
 
+        var frontendUrl = (Environment.GetEnvironmentVariable("FRONTEND_URL") ?? "http://localhost:5173").TrimEnd('/');
+        var liveTrackUrl = $"{frontendUrl}/track/{routeId}";
+
         foreach (var rel in route.User.RelativeContacts)
         {
             if (!string.IsNullOrWhiteSpace(rel.Email))
             {
-                await _emailService.SendSosAlertAsync(rel.Email, route.User.FullName, lat, lng);
+                await _emailService.SendSosAlertAsync(rel.Email, route.User.FullName, lat, lng, liveTrackUrl);
             }
             if (!string.IsNullOrWhiteSpace(rel.TelegramChatId))
             {
-                await _telegramService.SendSosAlertAsync(rel.TelegramChatId, route.User.FullName, lat, lng);
+                await _telegramService.SendSosAlertAsync(rel.TelegramChatId, route.User.FullName, lat, lng, liveTrackUrl);
             }
         }
 
         return Result.Ok();
+    }
+
+    public async Task<Result<PublicTrackDto>> GetPublicTrackAsync(Guid routeId)
+    {
+        var route = await _unitOfWork.TravelRoutes.Query()
+            .Include(r => r.User)
+            .FirstOrDefaultAsync(r => r.Id == routeId);
+
+        if (route == null) return Result<PublicTrackDto>.Failure("Không tìm thấy lộ trình.");
+
+        var recentLogs = await _unitOfWork.LocationLogs.Query()
+            .Where(l => l.TravelRouteId == routeId)
+            .OrderByDescending(l => l.RecordedAt)
+            .Take(60)
+            .ToListAsync();
+
+        recentLogs.Reverse();
+
+        var latestLog = recentLogs.LastOrDefault();
+        var latestAlert = await _unitOfWork.RouteAlerts.Query()
+            .Where(a => a.TravelRouteId == routeId)
+            .OrderByDescending(a => a.CreatedAt)
+            .FirstOrDefaultAsync();
+
+        var dto = MapToDto(route);
+
+        return Result<PublicTrackDto>.Success(new PublicTrackDto
+        {
+            RouteId = route.Id,
+            RouteName = route.RouteName,
+            UserFullName = route.User?.FullName ?? "Người thân",
+            Status = route.Status,
+            DeviationThresholdMeters = route.DeviationThresholdMeters,
+            StartedAt = route.StartedAt,
+            EndedAt = route.EndedAt,
+            Waypoints = dto.Waypoints,
+            LatestLocation = latestLog == null ? null : new TrackLocationPointDto
+            {
+                Latitude = (double)latestLog.Latitude,
+                Longitude = (double)latestLog.Longitude,
+                DistanceFromRoute = latestLog.DistanceFromRoute,
+                IsDeviation = latestLog.IsDeviation,
+                Speed = (double?)latestLog.Speed,
+                RecordedAt = latestLog.RecordedAt
+            },
+            RecentTrail = recentLogs.Select(l => new TrackLocationPointDto
+            {
+                Latitude = (double)l.Latitude,
+                Longitude = (double)l.Longitude,
+                DistanceFromRoute = l.DistanceFromRoute,
+                IsDeviation = l.IsDeviation,
+                Speed = (double?)l.Speed,
+                RecordedAt = l.RecordedAt
+            }).ToList(),
+            LatestAlert = latestAlert == null ? null : new TrackAlertDto
+            {
+                AlertType = latestAlert.AlertType.ToString(),
+                Resolution = latestAlert.Resolution.ToString(),
+                Message = latestAlert.Message ?? string.Empty,
+                CreatedAt = latestAlert.CreatedAt
+            }
+        });
     }
 
     private static TravelRouteDto MapToDto(TravelRoute r)

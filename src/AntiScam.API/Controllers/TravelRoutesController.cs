@@ -101,4 +101,16 @@ public class TravelRoutesController : ControllerBase
         if (!result.IsSuccess) return BadRequest(result);
         return Ok(new { Message = "Đã phát tín hiệu SOS khẩn cấp đến người thân của bạn!" });
     }
+
+    /// <summary>
+    /// Trang theo dõi vị trí trực tiếp công khai dành cho người thân (từ link Email/Telegram).
+    /// </summary>
+    [AllowAnonymous]
+    [HttpGet("track/{id:guid}")]
+    public async Task<IActionResult> GetPublicTrack(Guid id)
+    {
+        var result = await _routeService.GetPublicTrackAsync(id);
+        if (!result.IsSuccess) return NotFound(result);
+        return Ok(result);
+    }
 }

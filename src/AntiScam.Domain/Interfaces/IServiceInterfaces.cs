@@ -14,15 +14,15 @@ public interface IJwtService
 public interface IEmailService
 {
     Task SendEmailAsync(string to, string subject, string htmlBody);
-    Task SendAlertToRelativeAsync(string email, string userName, double lat, double lng, DateTime time, string reason);
-    Task SendSosAlertAsync(string email, string userName, double lat, double lng);
+    Task SendAlertToRelativeAsync(string email, string userName, double lat, double lng, DateTime time, string reason, string? liveTrackUrl = null);
+    Task SendSosAlertAsync(string email, string userName, double lat, double lng, string? liveTrackUrl = null);
 }
 
 public interface ITelegramService
 {
     Task SendMessageAsync(string chatId, string message);
-    Task SendAlertToRelativeAsync(string chatId, string userName, double lat, double lng, DateTime time, string reason);
-    Task SendSosAlertAsync(string chatId, string userName, double lat, double lng);
+    Task SendAlertToRelativeAsync(string chatId, string userName, double lat, double lng, DateTime time, string reason, string? liveTrackUrl = null);
+    Task SendSosAlertAsync(string chatId, string userName, double lat, double lng, string? liveTrackUrl = null);
 }
 
 public record ClassificationRequest(string Content, string ModelVersion = "latest");

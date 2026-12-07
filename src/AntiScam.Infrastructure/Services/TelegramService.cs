@@ -1,3 +1,4 @@
+using System.Globalization;
 using AntiScam.Domain.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -50,9 +51,12 @@ public class TelegramService : ITelegramService
         }
     }
 
-    public async Task SendAlertToRelativeAsync(string chatId, string userName, double lat, double lng, DateTime time, string reason)
+    public async Task SendAlertToRelativeAsync(string chatId, string userName, double lat, double lng, DateTime time, string reason, string? liveTrackUrl = null)
     {
-        var mapsUrl = $"https://www.google.com/maps?q={lat},{lng}";
+        var latStr = lat.ToString("F6", CultureInfo.InvariantCulture);
+        var lngStr = lng.ToString("F6", CultureInfo.InvariantCulture);
+        var mapsUrl = $"https://www.google.com/maps?q={latStr},{lngStr}";
+        var liveLine = string.IsNullOrWhiteSpace(liveTrackUrl) ? "" : $"\n📡 [Theo dõi trực tiếp (Live)]({liveTrackUrl})";
         var msg = $"""
             🚨 *CẢNH BÁO LỆCH LỘ TRÌNH AN TOÀN* 🚨
             
@@ -62,26 +66,29 @@ public class TelegramService : ITelegramService
             Thời gian: {time:dd/MM/yyyy HH:mm:ss} UTC
             
             📍 Vị trí GPS cuối cùng:
-            {lat:F6}, {lng:F6}
+            {latStr}, {lngStr}
             
-            🔗 [Xem trên Google Maps]({mapsUrl})
+            🔗 [Xem trên Google Maps]({mapsUrl}){liveLine}
             """;
 
         await SendMessageAsync(chatId, msg);
     }
 
-    public async Task SendSosAlertAsync(string chatId, string userName, double lat, double lng)
+    public async Task SendSosAlertAsync(string chatId, string userName, double lat, double lng, string? liveTrackUrl = null)
     {
-        var mapsUrl = $"https://www.google.com/maps?q={lat},{lng}";
+        var latStr = lat.ToString("F6", CultureInfo.InvariantCulture);
+        var lngStr = lng.ToString("F6", CultureInfo.InvariantCulture);
+        var mapsUrl = $"https://www.google.com/maps?q={latStr},{lngStr}";
+        var liveLine = string.IsNullOrWhiteSpace(liveTrackUrl) ? "" : $"\n📡 [Theo dõi di chuyển trực tiếp (Live)]({liveTrackUrl})";
         var msg = $"""
             🆘 *TÍN HIỆU CỨU HỘ KHẨN CẤP (SOS)* 🆘
             
             Người thân *{userName}* vừa kích hoạt cảnh báo SOS!
             
-            📍 Toạ độ khẩn cấp: {lat:F6}, {lng:F6}
+            📍 Toạ độ khẩn cấp: {latStr}, {lngStr}
             ⏰ Thời gian: {DateTime.UtcNow:dd/MM/yyyy HH:mm:ss} UTC
             
-            🔗 [MỞ GOOGLE MAPS NGAY]({mapsUrl})
+            🔗 [MỞ GOOGLE MAPS NGAY]({mapsUrl}){liveLine}
             
             Vui lòng liên lạc ngay lập tức hoặc gọi 113 / 115!
             """;

@@ -40,3 +40,36 @@ public class LocationReportResult
     public int ConsecutiveDeviationCount { get; set; }
     public string Message { get; set; } = string.Empty;
 }
+
+public class TrackLocationPointDto
+{
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public double DistanceFromRoute { get; set; }
+    public bool IsDeviation { get; set; }
+    public double? Speed { get; set; }
+    public DateTime RecordedAt { get; set; }
+}
+
+public class TrackAlertDto
+{
+    public string AlertType { get; set; } = string.Empty;
+    public string Resolution { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+}
+
+public class PublicTrackDto
+{
+    public Guid RouteId { get; set; }
+    public string RouteName { get; set; } = string.Empty;
+    public string UserFullName { get; set; } = string.Empty;
+    public RouteStatus Status { get; set; }
+    public double DeviationThresholdMeters { get; set; }
+    public DateTime? StartedAt { get; set; }
+    public DateTime? EndedAt { get; set; }
+    public List<WaypointDto> Waypoints { get; set; } = new();
+    public TrackLocationPointDto? LatestLocation { get; set; }
+    public List<TrackLocationPointDto> RecentTrail { get; set; } = new();
+    public TrackAlertDto? LatestAlert { get; set; }
+}

@@ -70,6 +70,7 @@ export const travelApi = {
   reportLocation:  (data: object) => api.post('/travel-routes/report-location', data),
   respondToAlert:  (data: object) => api.post('/travel-routes/alerts/respond', data),
   sos:             (id: string)  => api.post(`/travel-routes/${id}/sos`),
+  getPublicTrack:  (id: string)  => api.get(`/travel-routes/track/${id}`),
 }
 
 // ── Relative Contacts ─────────────────────────────────────────────────────────

@@ -74,6 +74,8 @@ public class AlertCountdownService : BackgroundService, IAlertCountdownService
                 var user = alert.TravelRoute.User;
                 double lat = (double)(alert.Latitude ?? 0);
                 double lng = (double)(alert.Longitude ?? 0);
+                var frontendUrl = (Environment.GetEnvironmentVariable("FRONTEND_URL") ?? "http://localhost:5173").TrimEnd('/');
+                var liveTrackUrl = $"{frontendUrl}/track/{alert.TravelRouteId}";
 
                 foreach (var relative in user.RelativeContacts)
                 {
@@ -85,7 +87,8 @@ public class AlertCountdownService : BackgroundService, IAlertCountdownService
                             lat,
                             lng,
                             alert.CreatedAt,
-                            alert.Message ?? "Người dùng đi lệch lộ trình và không phản hồi chuông cảnh báo.");
+                            alert.Message ?? "Người dùng đi lệch lộ trình và không phản hồi chuông cảnh báo.",
+                            liveTrackUrl);
                     }
 
                     if (!string.IsNullOrWhiteSpace(relative.TelegramChatId))
@@ -96,7 +99,8 @@ public class AlertCountdownService : BackgroundService, IAlertCountdownService
                             lat,
                             lng,
                             alert.CreatedAt,
-                            alert.Message ?? "Lệch lộ trình quá ngưỡng an toàn.");
+                            alert.Message ?? "Lệch lộ trình quá ngưỡng an toàn.",
+                            liveTrackUrl);
                     }
                 }
 
